@@ -1,5 +1,9 @@
 import type { Paper, PaperNode } from '../types';
 
+interface LinkObject {
+    id: string;
+}
+
 /**
  * Export papers as BibTeX format
  */
@@ -81,8 +85,8 @@ export const calculatePageRank = (nodes: PaperNode[], links: Array<{ source: str
     });
 
     links.forEach(link => {
-        const source = typeof link.source === 'string' ? link.source : (link.source as any).id;
-        const target = typeof link.target === 'string' ? link.target : (link.target as any).id;
+        const source = typeof link.source === 'string' ? link.source : (link.source as unknown as LinkObject).id;
+        const target = typeof link.target === 'string' ? link.target : (link.target as unknown as LinkObject).id;
 
         outLinks.get(source)?.push(target);
         inLinks.get(target)?.push(source);
@@ -118,8 +122,8 @@ export const calculateDegreeCentrality = (nodes: PaperNode[], links: Array<{ sou
     nodes.forEach(node => degrees.set(node.id, 0));
 
     links.forEach(link => {
-        const source = typeof link.source === 'string' ? link.source : (link.source as any).id;
-        const target = typeof link.target === 'string' ? link.target : (link.target as any).id;
+        const source = typeof link.source === 'string' ? link.source : (link.source as unknown as LinkObject).id;
+        const target = typeof link.target === 'string' ? link.target : (link.target as unknown as LinkObject).id;
 
         degrees.set(source, (degrees.get(source) || 0) + 1);
         degrees.set(target, (degrees.get(target) || 0) + 1);

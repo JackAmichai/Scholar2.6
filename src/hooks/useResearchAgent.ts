@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Message, GraphData, SearchParams } from '../types';
+import type { Message, GraphData, SearchParams, Paper } from '../types';
 import { fetchPapers } from '../utils/semanticScholar';
 import { callMultipleModels, synthesizeResponses, getConfiguredProviders } from '../utils/multiModelLLM';
 
@@ -126,7 +126,7 @@ export const useResearchAgent = (onComplete: (data: GraphData) => void) => {
             // Fetch papers
             const papers = await fetchPapers(searchParams);
             const graphData: GraphData = {
-                nodes: papers.map((p: any) => ({
+                nodes: papers.map((p: Paper) => ({
                     ...p,
                     id: p.paperId,
                     color: '#F87171',

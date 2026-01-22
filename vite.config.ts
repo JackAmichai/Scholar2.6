@@ -8,6 +8,7 @@ import { resolve } from 'path';
 export default defineConfig({
   plugins: [
     react(),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     crx({ manifest: manifest as any }),
   ],
   server: {

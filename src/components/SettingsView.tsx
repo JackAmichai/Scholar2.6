@@ -11,7 +11,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
     // Used for translation
     const { t } = useTranslation();
     const { theme } = useTheme();
-    const [keys, setKeys] = useState({
+    const [keys, setKeys] = useState<Record<string, string>>({
         groq: '',
         huggingface: '',
         openrouter: '',
@@ -78,7 +78,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
                                 <Key size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`} />
                                 <input
                                     type="password"
-                                    value={(keys as any)[provider.id]}
+                                    value={keys[provider.id] || ''}
                                     onChange={(e) => handleChange(provider.id, e.target.value)}
                                     placeholder={provider.placeholder}
                                     className={`w-full pl-9 pr-3 py-2 rounded-lg text-sm border focus:ring-2 focus:ring-blue-500 focus:outline-none ${
