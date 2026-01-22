@@ -8,11 +8,11 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 // Handle messages from content scripts
-chrome.runtime.onMessage.addListener((message: any, _sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {
+chrome.runtime.onMessage.addListener((message: unknown, _sender: chrome.runtime.MessageSender, sendResponse: (response?: unknown) => void) => {
     console.log('Background received message:', message);
 
     // Proxy API calls if needed (for security)
-    if (message.type === 'API_CALL') {
+    if ((message as { type: string }).type === 'API_CALL') {
         // Future: Proxy OpenAI calls through backend
         sendResponse({ success: true });
     }

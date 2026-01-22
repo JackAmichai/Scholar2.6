@@ -32,7 +32,6 @@ export const ChatOverlay: React.FC<ChatOverlayProps> = ({ onResearchReady, onClo
     const { theme, toggleTheme } = useTheme();
     const [input, setInput] = useState('');
     const [isListening, setIsListening] = useState(false);
-    const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showExportMenu, setShowExportMenu] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -68,22 +67,14 @@ export const ChatOverlay: React.FC<ChatOverlayProps> = ({ onResearchReady, onClo
     }, [messages]);
 
     // Smart suggestions based on input
-    useEffect(() => {
-        if (input.length > 2) {
-            const filtered = researchSuggestions.filter(s =>
-                s.toLowerCase().includes(input.toLowerCase())
-            ).slice(0, 3);
-            setSuggestions(filtered);
-        } else {
-            setSuggestions([]);
-        }
-    }, [input]);
+    const suggestions = input.length > 2
+        ? researchSuggestions.filter(s => s.toLowerCase().includes(input.toLowerCase())).slice(0, 3)
+        : [];
 
     const handleSend = () => {
         if (input.trim() && !isThinking) {
             sendMessage(input);
             setInput('');
-            setSuggestions([]);
         }
     };
 
@@ -96,7 +87,6 @@ export const ChatOverlay: React.FC<ChatOverlayProps> = ({ onResearchReady, onClo
 
     const handleSuggestionClick = (suggestion: string) => {
         setInput(suggestion);
-        setSuggestions([]);
     };
 
     // Voice input

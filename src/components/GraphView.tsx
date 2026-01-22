@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { X, ArrowLeft, ZoomIn, ZoomOut, RotateCcw, Search, Filter, Save, Upload, Download, BarChart3 } from 'lucide-react';
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ interface GraphViewProps {
 export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) => {
     const { t } = useTranslation();
     const { theme, colorScheme } = useTheme();
-    const fgRef = useRef<ForceGraphMethods>(null!);
+    const fgRef = useRef<ForceGraphMethods<PaperNode>>(null!);
 
     // State
     const [graphData, setGraphData] = useState<GraphData>(data);
@@ -28,19 +28,14 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
     const [selectedNodes, setSelectedNodes] = useState<Set<string>>(new Set());
     const [selectedPaper, setSelectedPaper] = useState<PaperNode | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [yearFilter, setYearFilter] = useState<[number, number]>([1900, 2024]);
+    const [yearFilter, setYearFilter] = useState<[number, number]>(() => {
+        const years = data.nodes.map(n => n.year).filter(Boolean);
+        return years.length > 0 ? [Math.min(...years), Math.max(...years)] : [1900, 2024];
+    });
     const [citationFilter, setCitationFilter] = useState(0);
     const [showFilters, setShowFilters] = useState(false);
     const [showAnalytics, setShowAnalytics] = useState(false);
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
-
-    // Calculate year range from data
-    useEffect(() => {
-        const years = graphData.nodes.map(n => n.year).filter(Boolean);
-        if (years.length > 0) {
-            setYearFilter([Math.min(...years), Math.max(...years)]);
-        }
-    }, []);
 
     // Filter nodes based on search and filters
     const filteredNodes = graphData.nodes.filter(node => {
@@ -55,15 +50,15 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
     const filteredData = {
         nodes: filteredNodes,
         links: graphData.links.filter(link => {
-            const sourceId = typeof link.source === 'string' ? link.source : (link.source as any).id;
-            const targetId = typeof link.target === 'string' ? link.target : (link.target as any).id;
+            const sourceId = typeof link.source === 'string' ? link.source : (link.source as unknown as { id: string }).id;
+            const targetId = typeof link.target === 'string' ? link.target : (link.target as unknown as { id: string }).id;
             return filteredNodes.some(n => n.id === sourceId) &&
                 filteredNodes.some(n => n.id === targetId);
         })
     };
 
     // Node click handler with unfold mechanism
-    const handleNodeClick = async (node: any, event: MouseEvent) => {
+    const handleNodeClick = async (node: PaperNode, event: MouseEvent) => {
         const isCtrlClick = event.ctrlKey || event.metaKey;
 
         if (isCtrlClick) {
@@ -135,7 +130,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
         }
     };
 
-    const handleNodeHover = (node: any) => {
+    const handleNodeHover = (node: PaperNode | null) => {
         setHoveredNode(node);
     };
 
@@ -175,15 +170,17 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'application/json';
-        input.onchange = (e: any) => {
-            const file = e.target.files[0];
+        input.onchange = (e: Event) => {
+            const target = e.target as HTMLInputElement;
+            if (!target.files?.length) return;
+            const file = target.files[0];
             const reader = new FileReader();
             reader.onload = (event) => {
                 try {
                     const state = JSON.parse(event.target?.result as string);
                     setGraphData(state.graphData);
                     setExpandedNodes(new Set(state.expandedNodes));
-                } catch (error) {
+                } catch {
                     alert('Failed to load graph state');
                 }
             };
@@ -278,9 +275,9 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
                         <ForceGraph2D
                             ref={fgRef}
                             graphData={filteredData}
-                            nodeLabel={(node: any) => `${node.title} (${node.year})`}
-                            nodeColor={(node: any) => getNodeColor(node as PaperNode)}
-                            nodeVal={(node: any) => node.val || 5}
+                            nodeLabel={(node: PaperNode) => `${node.title} (${node.year})`}
+                            nodeColor={(node: PaperNode) => getNodeColor(node)}
+                            nodeVal={(node: PaperNode) => node.val || 5}
                             onNodeClick={handleNodeClick}
                             onNodeHover={handleNodeHover}
                             linkDirectionalArrowLength={3.5}
@@ -290,7 +287,8 @@ export const GraphView: React.FC<GraphViewProps> = ({ data, onClose, onBack }) =
                             d3AlphaDecay={0.01}
                             cooldownTicks={100}
                             backgroundColor={bgColor}
-                            nodeCanvasObject={(node: any, ctx, globalScale) => {
+                            nodeCanvasObject={(node: PaperNode, ctx, globalScale) => {
+                                if (typeof node.x !== 'number' || typeof node.y !== 'number') return;
                                 const label = node.title;
                                 const fontSize = 12 / globalScale;
                                 ctx.font = `${fontSize}px Sans-Serif`;

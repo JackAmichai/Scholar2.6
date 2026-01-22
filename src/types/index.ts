@@ -42,7 +42,7 @@ export type ViewState = 'HIDDEN' | 'CHAT_LOOP' | 'GRAPH_VISUALIZATION';
 export interface Message {
     role: 'user' | 'assistant' | 'system';
     content: string;
-    tool_calls?: any[];
+    tool_calls?: unknown[];
 }
 
 // Theme Types

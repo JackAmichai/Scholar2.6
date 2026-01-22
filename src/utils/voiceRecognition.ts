@@ -1,12 +1,43 @@
 // Voice recognition utilities for speech-to-text
 
+interface SpeechRecognitionEvent {
+    results: {
+        [key: number]: {
+            [key: number]: {
+                transcript: string;
+            };
+        };
+    };
+}
+
+interface SpeechRecognitionErrorEvent {
+    error: string;
+}
+
+interface SpeechRecognition {
+    continuous: boolean;
+    interimResults: boolean;
+    lang: string;
+    start: () => void;
+    stop: () => void;
+    onresult: (event: SpeechRecognitionEvent) => void;
+    onerror: (event: SpeechRecognitionErrorEvent) => void;
+    onend: () => void;
+}
+
+interface WindowWithSpeech extends Window {
+    SpeechRecognition: new () => SpeechRecognition;
+    webkitSpeechRecognition: new () => SpeechRecognition;
+}
+
 export class VoiceRecognition {
-    private recognition: any;
+    private recognition: SpeechRecognition | null = null;
     private isListening: boolean = false;
 
     constructor() {
         // Check for browser support
-        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        const win = window as unknown as WindowWithSpeech;
+        const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
 
         if (SpeechRecognition) {
             this.recognition = new SpeechRecognition();
@@ -32,13 +63,13 @@ export class VoiceRecognition {
 
         this.isListening = true;
 
-        this.recognition.onresult = (event: any) => {
+        this.recognition.onresult = (event: SpeechRecognitionEvent) => {
             const transcript = event.results[0][0].transcript;
             onResult(transcript);
             this.isListening = false;
         };
 
-        this.recognition.onerror = (event: any) => {
+        this.recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
             console.error('Speech recognition error:', event.error);
             onError?.(event.error);
             this.isListening = false;
